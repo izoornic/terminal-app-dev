@@ -544,3 +544,8 @@ V 2.2.12 ( 21.11.2026.) @Distributer-brisanje-licenci
       (samo ako postoji) i brisanje licence, sve u jednoj transakciji.
     - V 2.2.11 je na grani HALK-terminal-acq (jos nije na main-u), zato ova verzija preskace broj.
     - Test tests/Feature/Licence/ObrisiLicenceTerminalaTest.php.
+
+V 2.2.13 ( 30.11.2026.) @fix/bankomat-istorija-adresa
+    - Bankomati, modal istorije: lokacija se prikazuje kao naziv, adresa i mesto (ranije samo naziv i mesto);
+      prazna polja se preskacu, bez prazne zapete.
+    - Test tests/Feature/Bankomati/BankomatHistoryTest.php.

@@ -32,7 +32,7 @@
                     @endif
                     @if($item->history_action_id == 1 || $item->history_action_id == 3 || $item->history_action_id == 4)
                         <p class="mb-2 text-base font-normal text-gray-500 dark:text-gray-400">
-                            Lokacija: <span class="font-bold">{{ $item->bl_naziv }} , {{ $item->bl_mesto }}</span>
+                            Lokacija: <span class="font-bold">{{ collect([$item->bl_naziv, $item->bl_adresa, $item->bl_mesto])->filter()->implode(', ') }}</span>
                         </p>
                     @endif
 

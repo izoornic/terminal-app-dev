@@ -23,6 +23,7 @@ class BankomatHistory extends Component
                 'bankomat_locija_hirtories.created_at',
                 'bankomat_locija_hirtories.updated_at',
                 'blokacijas.bl_naziv',
+                'blokacijas.bl_adresa',
                 'blokacijas.bl_mesto',
                 'bankomat_regions.r_naziv',
                 'bankomat_lokacija_histroy_actions.id as history_action_id',
