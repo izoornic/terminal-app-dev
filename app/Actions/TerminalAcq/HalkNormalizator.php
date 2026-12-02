@@ -243,6 +243,36 @@ class HalkNormalizator
     }
 
     /**
+     * Kolona "Bolji način": "da" je program iz 2025, "2" iz 2026; druga vrednost ostaje kako je upisana.
+     */
+    public static function boljiNacin(mixed $vrednost): ?string
+    {
+        if (is_float($vrednost) && floor($vrednost) === $vrednost) {
+            $vrednost = (int) $vrednost;
+        }
+        $tekst = self::tekst($vrednost);
+
+        return match (mb_strtolower((string) $tekst)) {
+            '' => null,
+            'da' => 'Bolji način 2025',
+            '2' => 'Bolji način 2026',
+            default => "Bolji način: {$tekst}",
+        };
+    }
+
+    /**
+     * Kolona "dodatna usluga" (npr. "ECR CNP", "cashback"): nazivi usluga malim slovima, bez ponavljanja.
+     *
+     * @return list<string>
+     */
+    public static function dodatneUsluge(mixed $vrednost): array
+    {
+        $delovi = preg_split('/[\s,;\/+]+/u', mb_strtolower((string) self::tekst($vrednost)), -1, PREG_SPLIT_NO_EMPTY);
+
+        return array_values(array_unique($delovi));
+    }
+
+    /**
      * Plus kod (npr. "VGC9+45 Mrčajevci") je podatak lokacije.
      */
     public static function jePlusKod(?string $vrednost): bool

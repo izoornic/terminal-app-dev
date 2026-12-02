@@ -152,6 +152,9 @@ class AcqTerminaliStranicaTest extends TestCase
         TerminalAcq::factory()->bezUredjaja(self::STATUS_ZA_INSTALACIJU, $this->trgovac->id)->create(['acq_tid' => 'PN000002']);
         TerminalAcq::factory()->bezUredjaja(TerminalStatusTip::idPoNazivu(TerminalStatusTip::CEKA_PREKONFIGURACIJU), $this->trgovac->id)->create(['acq_tid' => 'PN000003']);
         TerminalAcq::factory()->bezUredjaja(TerminalStatusTip::idPoNazivu(TerminalStatusTip::DEINSTALIRAN), $this->trgovac->id)->create(['acq_tid' => 'PN000004']);
+        TerminalAcq::where('acq_tid', 'PN000001')->update(['inventarni_broj' => 'Integrator']);
+        TerminalAcq::where('acq_tid', 'PN000002')->update(['inventarni_broj' => 'integrator telekom']);
+        TerminalAcq::where('acq_tid', 'PN000003')->update(['inventarni_broj' => '2000034603']);
         $lista = new TerminalAcqLista;
 
         $tidovi = fn (string $filter): array => $lista->upit(['brzi' => $filter])->pluck('acq_tid')->sort()->values()->all();
@@ -160,6 +163,9 @@ class AcqTerminaliStranicaTest extends TestCase
         $this->assertSame(['PN000002'], $tidovi(TerminalAcqLista::FILTER_CEKA_UREDJAJ));
         $this->assertSame(['PN000003'], $tidovi(TerminalAcqLista::FILTER_CEKA_PREKONFIGURACIJU));
         $this->assertSame(['PN000004'], $tidovi(TerminalAcqLista::FILTER_ZATVORENI));
+        $this->assertSame(['PN000001'], $tidovi(TerminalAcqLista::FILTER_INTEGRATOR), 'bez obzira na veličinu slova');
+        $this->assertSame(['PN000002'], $tidovi(TerminalAcqLista::FILTER_INTEGRATOR_TELEKOM));
+        $this->assertArrayHasKey(TerminalAcqLista::FILTER_INTEGRATOR_TELEKOM, TerminalAcqLista::brziFilteri());
     }
 
     #[Test]

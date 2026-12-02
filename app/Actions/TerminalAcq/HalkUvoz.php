@@ -7,6 +7,7 @@ use App\Models\LokacijaKontaktOsoba;
 use App\Models\Terminal;
 use App\Models\TerminalAcq;
 use App\Models\TerminalAcqHistory;
+use App\Models\TerminalAcqOpcija;
 use App\Models\TerminalLokacija;
 use App\Models\TerminalLokacijaHistory;
 use App\Models\TerminalStatusTip;
@@ -28,6 +29,10 @@ use RuntimeException;
  * uređaja na istoj adresi, ispravlja se PIB lokacije; kad je uređaj kod druge firme ili
  * u servisu/magacinu, a banka ga vodi kao instaliran, uređaj se premešta kod trgovca iz
  * Excela (postojeća lokacija po PIB-u ili nova, region po mestu) sa statusom Instaliran.
+ *
+ * Kolona "dodatna usluga" postaje opcije TID-a (naziv opcije, ili naziv koji počinje
+ * uslugom, npr. "CNP" → "CNP predautorizacija"); kolone "Napomena", "deinstaliran uređaj"
+ * i "Bolji način" idu u napomenu TID-a.
  *
  * Postojeći TID-ovi se ne menjaju, a polja lokacija se samo dopunjuju (osim ispravke
  * PIB-a), pa je ponovno pokretanje bezbedno: dodaje samo ono što nedostaje.
@@ -90,6 +95,11 @@ class HalkUvoz
      * @var array<string, int>|null
      */
     private ?array $regionPoMestu = null;
+
+    /**
+     * @var Collection<int, TerminalAcqOpcija>
+     */
+    private Collection $opcije;
 
     public function __construct(
         private DodajTerminalAcq $dodajTerminalAcq,
@@ -200,6 +210,7 @@ class HalkUvoz
             $korisnik,
             $lokacija !== null ? $red['dopuna_lokacije'] : []
         );
+        $opis .= $this->dodeliOpcije($acq, $red, $korisnik);
 
         if ($lokacija !== null) {
             $lokacija->refresh();
@@ -413,6 +424,7 @@ class HalkUvoz
             $rezultat,
             ($rezultat === self::STARI_TID ? "Stari TID {$acq->acq_tid} kreiran kao Prekonfigurisan. " : "Status {$red['status']}. ")
                 .($lokacijaId === null ? 'Bez lokacije (PIB nije jednoznačan).' : "Lokacija {$lokacijaId} po PIB-u.")
+                .($rezultat === self::STARI_TID ? '' : $this->dodeliOpcije($acq, $red, $korisnik))
         );
 
         return $acq;
@@ -441,6 +453,31 @@ class HalkUvoz
             $novi->prethodni_terminal_acqId = $stari->id;
             $novi->save();
         });
+    }
+
+    /**
+     * Opcije TID-a iz kolone "dodatna usluga"; usluga bez opcije u šifarniku ide u izveštaj.
+     *
+     * @param  array<string, mixed>  $red
+     * @return string dopuna opisa
+     */
+    private function dodeliOpcije(TerminalAcq $acq, array $red, User $korisnik): string
+    {
+        $opcije = [];
+        $nepoznate = [];
+        foreach ($red['usluge'] as $usluga) {
+            $opcija = $this->opcije->first(fn (TerminalAcqOpcija $opcija): bool => mb_strtolower($opcija->naziv) === $usluga
+                || str_starts_with(mb_strtolower($opcija->naziv), $usluga.' '));
+            $opcija !== null ? $opcije[$opcija->id] = $opcija->naziv : $nepoznate[] = $usluga;
+        }
+
+        if ($opcije !== []) {
+            $autor = $korisnik->exists ? $korisnik->id : null;
+            $acq->opcijeVeze()->syncWithoutDetaching(array_map(fn (): array => ['ukljucena' => true, 'korisnikId' => $autor], $opcije));
+        }
+
+        return ($opcije !== [] ? ' Opcije: '.implode(', ', $opcije).'.' : '')
+            .($nepoznate !== [] ? ' Dodatna usluga bez opcije u šifarniku: '.implode(', ', $nepoznate).'.' : '');
     }
 
     /**
@@ -532,7 +569,8 @@ class HalkUvoz
                 'iccid' => HalkNormalizator::oznaka($red['iccid'] ?? null),
                 'inventarni_broj' => HalkNormalizator::oznaka($red['inventarni_broj'] ?? null),
                 'dodatne_opcije' => HalkNormalizator::tekst($red['dodatne_opcije'] ?? null),
-                'napomena' => $plusKod ? null : $preciznaLokacija,
+                'napomena' => $this->napomena($red, $plusKod ? null : $preciznaLokacija),
+                'usluge' => HalkNormalizator::dodatneUsluge($red['dodatna_usluga'] ?? null),
                 'dopuna_lokacije' => [
                     'acq_mid' => HalkNormalizator::mid($red['acq_mid'] ?? null) ?? HalkNormalizator::mid($red['sifra_trgovca'] ?? null),
                     'mcc' => HalkNormalizator::mcc($red['mcc'] ?? null),
@@ -547,10 +585,31 @@ class HalkUvoz
     }
 
     /**
+     * Napomena TID-a: precizna lokacija koja nije Plus kod, kolone "Napomena",
+     * "deinstaliran uređaj" i "Bolji način".
+     *
+     * @param  array<string, mixed>  $red
+     */
+    private function napomena(array $red, ?string $preciznaLokacija): ?string
+    {
+        $deinstaliran = HalkNormalizator::tekst($red['deinstaliran_uredjaj'] ?? null);
+        $delovi = array_filter([
+            $preciznaLokacija,
+            HalkNormalizator::tekst($red['napomena'] ?? null),
+            $deinstaliran !== null ? "Deinstaliran uređaj: {$deinstaliran}" : null,
+            HalkNormalizator::boljiNacin($red['bolji_nacin'] ?? null),
+        ]);
+
+        return $delovi === [] ? null : implode('; ', $delovi);
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $redovi
      */
     private function ucitajBazu(array $redovi): void
     {
+        $this->opcije = TerminalAcqOpcija::query()->poRedosledu()->get();
+
         foreach (self::STATUSI as $naziv) {
             $this->statusId[$naziv] = TerminalStatusTip::idPoNazivu($naziv);
         }

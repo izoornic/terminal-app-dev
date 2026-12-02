@@ -9,11 +9,13 @@ use App\Models\Region;
 use App\Models\Terminal;
 use App\Models\TerminalAcq;
 use App\Models\TerminalAcqHistory;
+use App\Models\TerminalAcqOpcija;
 use App\Models\TerminalLokacija;
 use App\Models\TerminalLokacijaHistory;
 use App\Models\TerminalStatusTip;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PHPUnit\Framework\Attributes\Test;
@@ -270,6 +272,47 @@ class HalkUvozTest extends TestCase
     }
 
     #[Test]
+    public function napomena_deinstaliran_uredjaj_i_bolji_nacin_idu_u_napomenu_tid_a(): void
+    {
+        $this->uredjaj('A26-12RB-1K14121', $this->korisnik->id);
+        $this->uredjaj('A26-12RB-1K14122', $this->korisnik->id);
+
+        $this->uvezi([
+            $this->red(['napomena' => 'VIP HITNOST', 'deinstaliran_uredjaj' => 'preuzet od banke 26.11.2026.', 'bolji_nacin' => 'da']),
+            $this->red(['red' => 3, 'acq_tid' => 'PN004097', 'sn' => 'A26-12RB-1K14122', 'bolji_nacin' => 2, 'precizna_lokacija' => 'kod pumpe']),
+        ]);
+
+        $this->assertSame(
+            'VIP HITNOST; Deinstaliran uređaj: preuzet od banke 26.11.2026.; Bolji način 2025',
+            TerminalAcq::where('acq_tid', 'PN004096')->value('napomena')
+        );
+        $this->assertSame('kod pumpe; Bolji način 2026', TerminalAcq::where('acq_tid', 'PN004097')->value('napomena'));
+    }
+
+    #[Test]
+    public function dodatna_usluga_postaje_opcije_tid_a(): void
+    {
+        $ecr = TerminalAcqOpcija::where('naziv', 'ECR')->sole();
+        $this->uredjaj('A26-12RB-1K14121', $this->korisnik->id);
+        $this->uredjaj('A26-12RB-2D01030', $this->lokacija(['lokacija_tipId' => 2])->id);
+
+        $izvestaj = $this->uvezi([
+            $this->red(['dodatna_usluga' => 'ECR CNP rate']),
+            $this->red(['red' => 3, 'acq_tid' => 'PN001817', 'sn' => 'A26-12RB-2D01030', 'status' => 'deinstaliran', 'dodatna_usluga' => 'cashback']),
+        ]);
+
+        $aktivan = TerminalAcq::where('acq_tid', 'PN004096')->sole();
+        $this->assertEqualsCanonicalizing(['ECR', 'CNP predautorizacija'], $aktivan->opcije()->pluck('naziv')->all());
+        $this->assertSame($this->autor->id, $aktivan->opcijeVeze()->where('terminal_acq_opcijaId', $ecr->id)->sole()->pivot->korisnikId);
+        $this->assertSame(['Cashback'], TerminalAcq::where('acq_tid', 'PN001817')->sole()->opcije()->pluck('naziv')->all(), 'i zatvoren TID dobija opcije iz tabele');
+
+        $opisi = array_column($izvestaj, 'opis', 'red');
+        $this->assertStringContainsString('Opcije: ECR, CNP predautorizacija.', $opisi[2]);
+        $this->assertStringContainsString('Dodatna usluga bez opcije u šifarniku: rate.', $opisi[2]);
+        $this->assertStringContainsString('Opcije: Cashback.', $opisi[3]);
+    }
+
+    #[Test]
     public function zatvoren_red_pravi_tid_bez_uredjaja_sa_istorijom_uredjaja(): void
     {
         $terminalId = $this->uredjaj('A26-12RB-2D01030', $this->lokacija(['lokacija_tipId' => 2])->id);
@@ -385,8 +428,10 @@ class HalkUvozTest extends TestCase
         $this->assertSame(0, TerminalAcq::count());
         $this->assertSame(0, TerminalAcqHistory::count());
         $this->assertNull($this->korisnik->fresh()->acq_mid);
+        $this->assertSame(0, DB::table(TerminalAcqOpcija::VEZA)->count());
         $izvestaj = file_get_contents(glob($this->privremeniFolder.'/halk_uvoz_probni_*.csv')[0]);
         $this->assertStringContainsString('2;PN004096;A26-12RB-1K14121;AKTIVAN', $izvestaj);
+        $this->assertStringContainsString('Opcije: Cashback.', $izvestaj, 'probni uvoz (autor koji nije u bazi) upisuje opcije bez autora');
     }
 
     #[Test]
@@ -403,7 +448,10 @@ class HalkUvozTest extends TestCase
             ->expectsOutputToContain('Uvoz upisan')
             ->assertSuccessful();
 
-        $this->assertSame($this->autor->name, TerminalAcq::where('acq_tid', 'PN004096')->sole()->korisnikIme);
+        $acq = TerminalAcq::where('acq_tid', 'PN004096')->sole();
+        $this->assertSame($this->autor->name, $acq->korisnikIme);
+        $this->assertSame('VIP HITNOST; Bolji način 2026', $acq->napomena);
+        $this->assertSame(['Cashback'], $acq->opcije()->pluck('naziv')->all());
     }
 
     #[Test]
@@ -493,8 +541,8 @@ class HalkUvozTest extends TestCase
         $list = $knjiga->getActiveSheet();
         $list->setTitle('HALK');
         $list->fromArray([
-            ['ACQ Terminal ID', 'ACQ Merchant ID', 'PIB', 'SN uređaja', 'datum instalacije', 'Instalirana'],
-            ['PN004096', '000000000004388', (int) self::PIB, 'A26-12RB-1K14121', 46099, 'Instaliran'],
+            ['ACQ Terminal ID', 'ACQ Merchant ID', 'PIB', 'SN uređaja', 'datum instalacije', 'Instalirana', 'Bolji način', 'Napomena', 'deinstaliran uređaj', 'dodatna usluga'],
+            ['PN004096', '000000000004388', (int) self::PIB, 'A26-12RB-1K14121', 46099, 'Instaliran', 2, 'VIP HITNOST', null, 'cashback'],
         ], null, 'A1', true);
 
         $putanja = $this->privremeniFolder.'/'.uniqid().'.xlsx';

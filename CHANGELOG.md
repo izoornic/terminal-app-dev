@@ -568,6 +568,7 @@ V 2.3.0 ( 31.10.2026.) @HALK-terminal-acq
       TID-a check polja (svi sa pravom na stranicu, snima se odmah; veza pamti ko je i kada poslednji menjao);
       zatvoren TID samo prikaz; novi TID iz zahteva za prekonfiguraciju preuzima opcije starog. Filter "Opcija"
       u listi (pored brzih filtera, sa brojem TID-ova po opciji).
+    - Brzi filteri "Integrator" i "Integrator telekom" (inventarni broj TID-a umesto broja).
     - Stranica "Uvoz zahteva banke" (ruta acq-uvoz-zahteva, Admin i Call centar, dugme na stranici ACQ terminali): Excel zahtev za
       instalaciju ili prekonfiguraciju -> pregled po redu -> upis; fajlovi se arhiviraju u storage/app/acq-zahtevi/.
     - Uredjaj pod aktivnim TID-om se vise ne premesta sa stranica Terminali, Licence, Lokacije i Distributer
@@ -584,10 +585,13 @@ V 2.3.0 ( 31.10.2026.) @HALK-terminal-acq
       lokacije; uredjaj kod druge firme ili u servisu/magacinu, a u Excelu "Instaliran", premesta se kod trgovca iz
       Excela (postojeca lokacija po PIB-u ili nova, region po mestu) sa statusom "Instaliran". Uredjaj sa licencom
       ili mesto bez ijedne lokacije u bazi se ne premesta (razlog je u CSV izvestaju).
+      Kolona "dodatna usluga" postaje opcije TID-a (ECR, cashback -> Cashback, CNP -> CNP predautorizacija);
+      kolone "Napomena", "deinstaliran uredjaj" i "Bolji nacin" ("da" -> Bolji nacin 2025, "2" -> Bolji nacin 2026)
+      idu u napomenu TID-a. Nova opcija ECR (povezivanje sa kasom) dolazi migracijom.
     - DEPLOY (redosled je vazan):
         1. Na serveru rucno: php artisan migrate --force (5 migracija 2026_10_20_*, indeks 2026_11_01_* na
            terminal_lokacijas.terminalId, bez njega je stranica ACQ terminali na MariaDB jako spora, komentari
-           i opcije TID-a 2026_11_14_*). Migracije moraju
+           i opcije TID-a 2026_11_14_*, opcija ECR 2026_12_02_*). Migracije moraju
            pre ili odmah uz deploy koda: TerminalStatusTip::tipoviList() cita kolonu ts_za_uredjaj.
         2. Rucno pokrenuti SQL za stranice database/sql/V2.3.0_acq_stranice.sql (idempotentan; npr.
            mysql <baza> < database/sql/V2.3.0_acq_stranice.sql ili kroz phpMyAdmin): acq-terminali (menu_order 5, pozicije 1-4),

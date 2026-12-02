@@ -148,6 +148,28 @@ class HalkNormalizatorTest extends TestCase
     }
 
     #[Test]
+    public function bolji_nacin_da_je_2025_a_2_je_2026(): void
+    {
+        $this->assertSame('Bolji način 2025', HalkNormalizator::boljiNacin('da'));
+        $this->assertSame('Bolji način 2025', HalkNormalizator::boljiNacin(' DA '));
+        $this->assertSame('Bolji način 2026', HalkNormalizator::boljiNacin(2));
+        $this->assertSame('Bolji način 2026', HalkNormalizator::boljiNacin(2.0));
+        $this->assertSame('Bolji način 2026', HalkNormalizator::boljiNacin('2'));
+        $this->assertSame('Bolji način: ne', HalkNormalizator::boljiNacin('ne'));
+        $this->assertNull(HalkNormalizator::boljiNacin(null));
+        $this->assertNull(HalkNormalizator::boljiNacin(' '));
+    }
+
+    #[Test]
+    public function dodatne_usluge_se_razdvajaju(): void
+    {
+        $this->assertSame(['ecr', 'cnp'], HalkNormalizator::dodatneUsluge('ECR CNP'));
+        $this->assertSame(['cashback'], HalkNormalizator::dodatneUsluge(' cashback '));
+        $this->assertSame(['ecr', 'cashback'], HalkNormalizator::dodatneUsluge('ECR, cashback / ecr'));
+        $this->assertSame([], HalkNormalizator::dodatneUsluge(null));
+    }
+
+    #[Test]
     public function plus_kod(): void
     {
         $this->assertTrue(HalkNormalizator::jePlusKod('VGC9+45 Mrčajevci'));

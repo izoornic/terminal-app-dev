@@ -45,6 +45,10 @@ class HalkExcelCitac
         'iccid sim-a' => 'iccid',
         'instalirana' => 'status',
         'precizna lokacija*' => 'precizna_lokacija',
+        'napomena' => 'napomena',
+        'deinstaliran uređaj' => 'deinstaliran_uredjaj',
+        'bolji način' => 'bolji_nacin',
+        'dodatna usluga' => 'dodatna_usluga',
     ];
 
     /**

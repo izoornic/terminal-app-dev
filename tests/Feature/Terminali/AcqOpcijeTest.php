@@ -59,7 +59,7 @@ class AcqOpcijeTest extends TestCase
     public function migracija_ubacuje_pocetne_opcije(): void
     {
         $this->assertSame(
-            ['CNP predautorizacija', 'Cashback', 'Ručni unos'],
+            ['CNP predautorizacija', 'Cashback', 'Ručni unos', 'ECR'],
             TerminalAcqOpcija::query()->poRedosledu()->pluck('naziv')->all()
         );
     }
@@ -72,7 +72,7 @@ class AcqOpcijeTest extends TestCase
 
         Livewire::test(AcqOpcije::class)
             ->dispatch('novaAcqOpcija')
-            ->assertSet('redosled', 4)
+            ->assertSet('redosled', 5)
             ->call('sacuvajNovu')
             ->assertHasErrors(['naziv' => 'required'])
             ->set('naziv', 'cashback')
@@ -226,6 +226,7 @@ class AcqOpcijeTest extends TestCase
                 TerminalAcqOpcija::where('naziv', 'CNP predautorizacija')->value('id') => 'CNP predautorizacija (0)',
                 $cashback->id => 'Cashback (1)',
                 $rucniUnos->id => 'Ručni unos (1)',
+                TerminalAcqOpcija::where('naziv', 'ECR')->value('id') => 'ECR (0)',
             ])
             ->assertSee(['PN004096', 'PN005306', 'PN005307']);
 

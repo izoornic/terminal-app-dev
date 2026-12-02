@@ -23,6 +23,20 @@ class TerminalAcqLista
 
     public const FILTER_ZATVORENI = 'zatvoreni';
 
+    public const FILTER_INTEGRATOR = 'integrator';
+
+    public const FILTER_INTEGRATOR_TELEKOM = 'integrator_telekom';
+
+    /**
+     * Vrednosti inventarnog broja za uređaje integratora (umesto broja).
+     *
+     * @var array<string, string>
+     */
+    private const INTEGRATORI = [
+        self::FILTER_INTEGRATOR => 'integrator',
+        self::FILTER_INTEGRATOR_TELEKOM => 'integrator telekom',
+    ];
+
     private const EFEKTIVNI_STATUS = 'COALESCE(terminal_lokacijas.terminal_statusId, terminal_acq.terminal_statusId)';
 
     private const EFEKTIVNA_LOKACIJA = 'COALESCE(terminal_lokacijas.lokacijaId, terminal_acq.lokacijaId)';
@@ -37,6 +51,8 @@ class TerminalAcqLista
             self::FILTER_CEKA_UREDJAJ => 'Čeka uređaj',
             self::FILTER_CEKA_PREKONFIGURACIJU => 'Čeka prekonfiguraciju',
             self::FILTER_ZATVORENI => 'Zatvoreni',
+            self::FILTER_INTEGRATOR => 'Integrator',
+            self::FILTER_INTEGRATOR_TELEKOM => 'Integrator telekom',
         ];
     }
 
@@ -139,6 +155,7 @@ class TerminalAcqLista
             self::FILTER_ZATVORENI => $upit->whereNull('terminal_acq.terminalId')
                 ->whereIn('terminal_acq.terminal_statusId', TerminalStatusTip::query()->where('ts_za_uredjaj', false)
                     ->where('ts_naziv', '!=', TerminalStatusTip::CEKA_PREKONFIGURACIJU)->pluck('id')),
+            self::FILTER_INTEGRATOR, self::FILTER_INTEGRATOR_TELEKOM => $upit->where('terminal_acq.inventarni_broj', self::INTEGRATORI[$filteri['brzi']]),
             default => null,
         };
 
