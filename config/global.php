@@ -4,7 +4,7 @@ return [
 
 	'siteFooter' => '© '.date("Y").' Copyright: Zeta System EPOS',
 
-	'version' => 'V 2.2.13',
+	'version' => 'V 2.2.14',
 
 	'paginate' => 10,
 

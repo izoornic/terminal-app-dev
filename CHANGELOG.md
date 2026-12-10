@@ -549,3 +549,11 @@ V 2.2.13 ( 30.11.2026.) @fix/bankomat-istorija-adresa
     - Bankomati, modal istorije: lokacija se prikazuje kao naziv, adresa i mesto (ranije samo naziv i mesto);
       prazna polja se preskacu, bez prazne zapete.
     - Test tests/Feature/Bankomati/BankomatHistoryTest.php.
+
+V 2.2.14 ( 10.12.2026.) @fix/blokacija-parent-izmena
+    - Lokacije bankomata: izmena podlokacije je postavljala parent_id na sopstveni id (podlokacija "samoj sebi"),
+      a izmena glavne lokacije bi postavila parent_id = NULL. Izmena vise ne dira is_duplicate ni parent_id;
+      hijerarhija se postavlja samo pri dodavanju.
+    - Ispravka postojecih podataka: database/sql/V2.2.14_blokacije_parent.sql (rucno na prod bazi posle deploy-a,
+      idempotentno). Na prod dump-u od 27.11. ispravlja 4 podlokacije: 56, 163, 164 (AIK Banka) i 169 (Halkbank).
+    - Test tests/Feature/Bankomati/BankomatLokacijeIzmenaTest.php.
