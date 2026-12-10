@@ -9,6 +9,7 @@ use Livewire\Attributes\On;
 use App\Actions\Bankomati\BankomatiLokacijeReadActions;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Str;
+use Illuminate\Support\Arr;
 
 use App\Models\BlokacijaKontaktOsoba;
 use App\Models\PozicijaKategoriy;
@@ -274,6 +275,10 @@ class Lokacije extends Component
 /**
  * Validates and updates an existing location in the database.
  *
+ * Hijerarhija (is_duplicate, parent_id) se postavlja samo pri dodavanju: kod izmene je
+ * modelId id same lokacije, pa bi podlokacija postala podlokacija sebi, a glavna
+ * lokacija bi ostala bez parent_id.
+ *
  * @return void
  */
     public function updateLocation()
@@ -290,7 +295,7 @@ class Lokacije extends Component
              );
         }
         $location = Blokacija::find($this->modelId);
-        $location->update($this->modelData());
+        $location->update(Arr::except($this->modelData(), ['is_duplicate', 'parent_id']));
 
         if($this->pib_count > 1 && !$this->is_duplicate){
             if($this->pib != $this->old_pib || $this->bl_naziv != $this->old_naziv){
